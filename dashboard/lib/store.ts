@@ -49,6 +49,7 @@ export interface Video {
   refId: string;
   title: string;
   pathname: string | null; // null once the file has expired
+  thumb?: boolean;         // a JPG poster sits beside the MP4 (same path, .jpg)
   size: number;
   caption: string;
   reviewText: string;
@@ -125,12 +126,27 @@ export function storeConfigured(): boolean {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 }
 
-async function read<N extends Name>(name: N): Promise<{ items: Collections[N][]; etag: string | null }> {
-  const res = await get(path(name), { access: "private", useCache: false });
-  if (!res || res.statusCode !== 200) return { items: [], etag: null };
-  const doc = JSON.parse(await new Response(res.stream).text()) as { items?: Collections[N][] };
+// Last body seen per file, kept for the life of the server instance. Reads still go to origin
+// (always fresh), but ask "changed since this ETag?" so an unchanged file costs a 304, not a
+// re-download: videos.json alone is ~2.4 MB and every page view, refresh and pipeline call reads it.
+const bodies = new Map<string, { etag: string; text: string }>();
+
+async function readText(pathname: string): Promise<{ text: string; etag: string } | null> {
+  const hit = bodies.get(pathname);
+  const res = await get(pathname, { access: "private", useCache: false, ...(hit ? { ifNoneMatch: hit.etag } : {}) });
+  if (res?.statusCode === 304 && hit) return hit;
+  if (!res || res.statusCode !== 200) return null;
   // Compressed responses carry a weak ETag (W/"…"); conditional writes need the strong form.
-  return { items: doc.items ?? [], etag: res.blob.etag.replace(/^W\//, "") };
+  const fresh = { text: await new Response(res.stream).text(), etag: res.blob.etag.replace(/^W\//, "") };
+  bodies.set(pathname, fresh);
+  return fresh;
+}
+
+async function read<N extends Name>(name: N): Promise<{ items: Collections[N][]; etag: string | null }> {
+  const res = await readText(path(name));
+  if (!res) return { items: [], etag: null };
+  const doc = JSON.parse(res.text) as { items?: Collections[N][] };
+  return { items: doc.items ?? [], etag: res.etag };
 }
 
 export async function list<N extends Name>(name: N): Promise<Collections[N][]> {
@@ -166,9 +182,8 @@ export async function mutate<N extends Name, R>(
 const STATE = "data/state.json";
 
 export async function readState(): Promise<Record<string, string>> {
-  const res = await get(STATE, { access: "private", useCache: false });
-  if (!res || res.statusCode !== 200) return {};
-  return JSON.parse(await new Response(res.stream).text()) as Record<string, string>;
+  const res = await readText(STATE);
+  return res ? (JSON.parse(res.text) as Record<string, string>) : {};
 }
 
 export async function writeState(patch: Record<string, string>): Promise<void> {
@@ -190,7 +205,7 @@ export async function presignedUpload(pathname: string): Promise<string> {
     pathname,
     operations: ["put"],
     validUntil: Date.now() + 30 * 60_000,
-    allowedContentTypes: ["video/mp4", "application/json"],
+    allowedContentTypes: ["video/mp4", "image/jpeg", "application/json"],
     maximumSizeInBytes: 200 * 1024 * 1024,
   });
   const { presignedUrl } = await presignUrl(token, {
@@ -198,6 +213,8 @@ export async function presignedUpload(pathname: string): Promise<string> {
   });
   return presignedUrl;
 }
+
+export const posterPath = (mp4: string) => mp4.replace(/\.mp4$/, ".jpg");
 
 export async function presignedPlayback(pathname: string, minutes = 120): Promise<string> {
   const token = await issueSignedToken({
@@ -241,7 +258,7 @@ export async function expireOldVideos(): Promise<number> {
     total -= v.size || 0;
   }
   if (!stale.length) return 0;
-  await del(stale.map((v) => v.pathname!));
+  await del(stale.flatMap((v) => (v.thumb ? [v.pathname!, posterPath(v.pathname!)] : [v.pathname!])));
   await mutate("videos", (items) => {
     for (const v of items) if (stale.some((s) => s.id === v.id)) v.pathname = null;
   });

@@ -7,6 +7,7 @@ finished MP4 for review in the dashboard. Auth: Bearer PIPELINE_API_KEY.
 
 from __future__ import annotations
 
+import subprocess
 import time
 from pathlib import Path
 
@@ -100,6 +101,21 @@ def channel_token(channel_id: str) -> dict:
     return _call("channel-token", {"channelId": channel_id})
 
 
+def _upload_poster(mp4: Path, url: str | None) -> bool:
+    """Small JPG of the first second for the review page, so it never downloads MP4s just to show a card."""
+    if not url:
+        return False
+    jpg = mp4.with_suffix(".poster.jpg")
+    try:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-ss", "0.5", "-i", str(mp4), "-frames:v", "1",
+                        "-vf", "scale=360:-2", "-q:v", "5", str(jpg)], check=True, timeout=60)
+        return requests.put(url, data=jpg.read_bytes(), timeout=60, headers={"content-type": "image/jpeg"}).ok
+    except (subprocess.SubprocessError, OSError, requests.RequestException):
+        return False
+    finally:
+        jpg.unlink(missing_ok=True)
+
+
 def upload_video(flow: str, mp4: Path) -> dict:
     """Upload to the private store; returns {videoId, pathname, reviewUrl}."""
     meta = _call("upload-url", {"flow": flow})
@@ -109,7 +125,8 @@ def upload_video(flow: str, mp4: Path) -> dict:
             with mp4.open("rb") as f:
                 r = requests.put(meta["uploadUrl"], data=f, timeout=600, headers={"content-type": "video/mp4"})
             if r.ok:
-                return {"videoId": meta["videoId"], "pathname": meta["pathname"], "reviewUrl": meta["reviewUrl"]}
+                return {"videoId": meta["videoId"], "pathname": meta["pathname"], "reviewUrl": meta["reviewUrl"],
+                        "thumb": _upload_poster(mp4, meta.get("thumbUploadUrl"))}
             last = f"HTTP {r.status_code} {r.text[:200]}"
         except requests.RequestException as e:
             last = str(e)

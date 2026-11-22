@@ -133,7 +133,7 @@ def run_once(source: str = "platform", dry_run: bool = False, offline: bool = Fa
         print(f"  publish: {res}")
         hub.register_video(
             videoId=up["videoId"], flow="shopee", refId=product.ref, title=product.name,
-            pathname=up["pathname"], size=final.stat().st_size, caption=social_caption(plan),
+            pathname=up["pathname"], thumb=up.get("thumb", False), size=final.stat().st_size, caption=social_caption(plan),
             reviewText=plan.script, link=product.affiliate_url, runUrl=run_url(),
             published=res, status="posted" if posted_somewhere(res) else "review",
             cost={**llm.USAGE, "ttsChars": len(plan.script)},

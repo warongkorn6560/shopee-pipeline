@@ -5,7 +5,7 @@ import { claudeThisMonth } from "@/lib/context";
 import { effective, getVariables } from "@/lib/data";
 import { fillImages, productImage } from "@/lib/shopee";
 import {
-  expireOldVideos, list, mutate, newId, now, presignedPlayback, presignedUpload, readState, writeState,
+  expireOldVideos, list, mutate, newId, now, posterPath, presignedPlayback, presignedUpload, readState, writeState,
   type Product, type Story, type Video, type VideoStatus,
 } from "@/lib/store";
 
@@ -277,6 +277,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
       const pathname = `videos/${body.flow}/${videoId}.mp4`;
       return NextResponse.json({
         videoId, pathname, uploadUrl: await presignedUpload(pathname),
+        thumbUploadUrl: await presignedUpload(posterPath(pathname)),
         reviewUrl: `${origin}/review#v-${videoId}`,
       });
     }
@@ -289,6 +290,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ action:
       const video: Video = {
         id: body.videoId, flow: body.flow, refId: String(body.refId ?? ""),
         title: String(body.title ?? "").slice(0, 200), pathname: body.pathname,
+        thumb: body.thumb === true || undefined,
         size: Number(body.size ?? 0), caption: String(body.caption ?? "").slice(0, 4000),
         reviewText: String(body.reviewText ?? "").slice(0, 6000),
         link: body.link ? String(body.link) : undefined,

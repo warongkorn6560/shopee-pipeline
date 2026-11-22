@@ -120,8 +120,10 @@ function VideoCard({ v, route, youtube }: { v: Video; route: { primaryId: string
           <video
             controls
             playsInline
-            preload="metadata"
-            src={`/api/videos/${v.id}#t=0.5`}
+            // Nothing downloads until play: a card used to pull each MP4 just to draw its first frame.
+            preload="none"
+            poster={v.thumb ? `/api/videos/${v.id}?poster` : undefined}
+            src={`/api/videos/${v.id}`}
             className="mx-auto aspect-[9/16] max-h-[520px] w-full max-w-full object-contain"
           />
         ) : (

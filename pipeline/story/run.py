@@ -290,7 +290,7 @@ def run_once(dry_run: bool = False, offline: bool = False, no_publish: bool = Fa
         print(f"  review: {up['reviewUrl']}")
         video = dict(
             videoId=up["videoId"], flow="story", refId=topic.ref or "", title=plan.title,
-            pathname=up["pathname"], size=final.stat().st_size, caption=social,
+            pathname=up["pathname"], thumb=up.get("thumb", False), size=final.stat().st_size, caption=social,
             reviewText=plan.narration, sources=plan.sources, runUrl=run_url(),
             cost={**llm.USAGE, "ttsChars": len(plan.spoken), **({"falUsd": fal_usd} if fal_usd else {})},
             channelId=STORY_CHANNEL_ID, style=plan.style,
