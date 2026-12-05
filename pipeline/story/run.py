@@ -26,6 +26,7 @@ from ..config import (
 from ..publish import publish_story
 
 DOODLE_VOICE_ID = "yq05eeRaHPMGuWTVpqeP"      # Tonce — casual male
+MIN_VOICE_CHARS = 500                         # a short clip is ~600–900 spoken chars
 MYSTERY3D_VOICE_ID = "jucSqawHKM1rUNf78oZQ"   # Duang — deep male storyteller
 from ..run import _log_spend, _silent_voice, _slug, posted_somewhere, run_url
 from . import (doodle, doodle_render, images, maps, mystery, mystery3d, mystery3d_render, mystery_render, mystery_toon,
@@ -168,6 +169,12 @@ def run_once(dry_run: bool = False, offline: bool = False, no_publish: bool = Fa
         return 0
     if live and hub.stop_for_budget("คลิปเล่าเรื่อง"):
         return 0
+    if live and not silent:
+        # Out of voice quota: stop before Claude writes a script that could never be voiced.
+        left = voiceover.remaining_characters()
+        if left is not None and left < MIN_VOICE_CHARS:
+            print(f"  ⏸ ElevenLabs quota low ({left} chars left) — skipping until the monthly reset.")
+            return 0
     try:
         topic = _pick_topic(topic_override, live)
     except hub.BudgetStop as e:          # claim said the cap was reached: no auto-topic, no Claude
