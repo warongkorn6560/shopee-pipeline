@@ -46,7 +46,7 @@ _ENV_KEYS = (
     "GITHUB_SERVER_URL", "GITHUB_REPOSITORY", "GITHUB_RUN_ID",
     "DASHBOARD_URL", "PIPELINE_API_KEY",
     "CLAUDE_MODEL", "CLAUDE_EFFORT", "TTS_MODEL", "SHOP_VOICE_ID", "STORY_TARGET_SECONDS", "STORY_MUSIC", "STORY_THEME", "STORY_CHANNEL_ID", "STORY_CHANNEL_PRIMARY", "STORY_STYLE_MIX", "STORY_STYLE",
-    "STORY_CHANNEL_STYLES", "STORY_3D_CAP_USD",
+    "STORY_CHANNEL_STYLES", "STORY_3D_CAP_USD", "TOON3D_LOOK",
     "YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN",
 )
 
@@ -191,6 +191,14 @@ _theme = _THEME_DEFAULTS.get(STORY_THEME, _THEME_DEFAULTS["wildlife"])
 STORY_SERIES_NAME = _get("STORY_SERIES_NAME", _theme[0])
 STORY_NICHE = _get("STORY_NICHE", _theme[1])
 STORY_MUSIC = _get("STORY_MUSIC", _theme[2])   # file in assets/music/story
+# toon3d look: "" = the original night noir cast, "blocky" = block figures in bright sets, played for laughs.
+TOON3D_LOOK = _get("TOON3D_LOOK", "").strip().lower()
+COMEDY_NICHE = ("โทนตลก ฮาแบบคลิปเกมตัวบล็อกที่คนชอบส่งต่อ: คดีป่วนเรื่องเล็กๆ ในชีวิตประจำวันคนไทย เช่น "
+                "ใครแอบกินขนมในตู้เย็นออฟฟิศ ใครกดสั่งชาบูด้วยแอปเรา ใครเอาชื่อตัวเองใส่ของขวัญกลุ่ม "
+                "ใครแอบหารค่าข้าวแบบเนียนๆ เพื่อนร่วมห้องที่ใช้ของคนอื่นตลอด ผู้ร้ายมีเหตุผลกวนๆ น่าขำ "
+                "หักมุมฮาตอนจบ ไม่หยาบคาย ไม่ล้อปมด้อยหรือรูปร่างใคร")
+if STORY_THEME == "mystery" and TOON3D_LOOK == "blocky":
+    STORY_NICHE = f"{STORY_NICHE} | {COMEDY_NICHE}"
 # Set per matrix job by story-video.yml: the dashboard channel (Facebook Page) this run is for.
 STORY_CHANNEL_ID = _get("STORY_CHANNEL_ID", "")
 # Editing styles, weighted: "classic:80,reaction:20". STORY_STYLE forces one for a run.

@@ -127,6 +127,7 @@ jobs:
           STORY_STYLE_MIX: ${{ vars.STORY_STYLE_MIX || 'classic:80,reaction:20' }}
           STORY_STYLE: ${{ inputs.style }}
           STORY_CHANNEL_STYLES: ${{ vars.STORY_CHANNEL_STYLES }}   # e.g. "ig-39769310626015715:toon3d"
+          TOON3D_LOOK: ${{ vars.TOON3D_LOOK }}                     # "blocky" = block figures, played for laughs
           FAL_KEY: ${{ secrets.FAL_KEY }}                          # mystery3d: character sheets + Kling clips
           STORY_MUSIC: ${{ vars.STORY_MUSIC }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}

@@ -17,7 +17,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from ..config import ENV, FPS
+from ..config import ENV, FPS, TOON3D_LOOK
 from .mystery import MysteryPlan
 from .mystery3d import FORMAT_NOTES, write_mystery3d
 
@@ -72,8 +72,20 @@ def suspect_looks(suspects: list[dict]) -> list[dict]:
     return looks
 
 
+COMEDY_NOTES = """
+COMEDY TONE (this channel is the blocky, game-world version of the series — viewers come to laugh):
+- The case is petty and relatable, never a real crime: a vanished snack, a mystery food order, a stolen parking
+  spot, a group-gift signed by one person. Stakes are tiny, everyone overreacts — that is the joke.
+- The hook is a funny, oddly specific question ("ใครกินหมูกระทะผมไปสามจาน?"), not a dark one.
+- Suspects each have one silly trait the viewer remembers (always on the phone, swears they're on a diet…).
+- The twist and the culprit's reason are a punchline: an absurd, harmless motive. The detective's last line is a
+  deadpan joke; the owl can react. Keep the clues fair so the viewer can still guess.
+- Casual everyday Thai, playful, light teasing only — no rude words, no jokes about looks, weight or groups."""
+
+
 def write_toon(topic: str, angle: str = "") -> MysteryPlan:
-    plan = write_mystery3d(topic, (angle + "\n\n" + TOON_NOTES).strip())
+    notes = TOON_NOTES + (COMEDY_NOTES if TOON3D_LOOK == "blocky" else "")
+    plan = write_mystery3d(topic, (angle + "\n\n" + notes).strip())
     plan.style = "toon3d"
     return plan
 
@@ -116,7 +128,7 @@ def render_beats(plan: MysteryPlan, beat_durs: list[float], run_dir: Path) -> di
             clips[i] = out
     job = {"width": width, "height": width * 16 // 9, "fps": FPS, "set": SET_FOR.get(plan.setting, "apartment"),
            "answer": plan.answer_suspect, "suspects": suspect_looks(plan.suspects), "beats": beats,
-           "look": (ENV.get("TOON3D_LOOK") or os.environ.get("TOON3D_LOOK") or "").strip()}   # "blocky" = block figures, daylight
+           "look": TOON3D_LOOK}   # "blocky" = block figures, daylight
     job_path = run_dir / "toon_job.json"
     job_path.write_text(json.dumps(job, ensure_ascii=False, indent=1))
     t0 = time.time()
