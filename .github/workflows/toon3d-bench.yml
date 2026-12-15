@@ -32,6 +32,7 @@ jobs:
           STORY_THEME: mystery
           STORY_STYLE: toon3d
           TOON3D_WIDTH: ${{ inputs.width }}
+          TOON3D_LOOK: ${{ vars.TOON3D_LOOK }}
         run: |
           nproc
           start=$(date +%s)
