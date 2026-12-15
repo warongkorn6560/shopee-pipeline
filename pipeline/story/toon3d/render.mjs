@@ -11,7 +11,7 @@ import puppeteer from "puppeteer";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const checkOnly = process.argv[2] === "--check";
-const job = checkOnly ? { suspects: [] } : JSON.parse(readFileSync(process.argv[2], "utf8"));
+const job = checkOnly ? { suspects: [], look: process.env.TOON3D_LOOK || "" } : JSON.parse(readFileSync(process.argv[2], "utf8"));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript" };
 const FILES = {
   "/index.html": join(here, "index.html"),
@@ -39,7 +39,7 @@ await page.setViewport({ width: 360, height: 640 });
 await page.goto("http://toon3d.local/index.html");
 await page.waitForFunction("window.ready === true", { timeout: 60000 });
 const t0check = Date.now();
-const rigErrors = await page.evaluate((specs) => window.checkRigs(specs), job.suspects || []);
+const rigErrors = await page.evaluate((specs, look) => window.checkRigs(specs, look), job.suspects || [], job.look || process.env.TOON3D_LOOK || "");
 if (rigErrors.length) {
   console.error(`    [toon3d] rig check FAILED (${rigErrors.length}):\n      ` + rigErrors.slice(0, 20).join("\n      "));
   await browser.close();

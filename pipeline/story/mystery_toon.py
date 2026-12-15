@@ -115,7 +115,8 @@ def render_beats(plan: MysteryPlan, beat_durs: list[float], run_dir: Path) -> di
         if shot != "pause":
             clips[i] = out
     job = {"width": width, "height": width * 16 // 9, "fps": FPS, "set": SET_FOR.get(plan.setting, "apartment"),
-           "answer": plan.answer_suspect, "suspects": suspect_looks(plan.suspects), "beats": beats}
+           "answer": plan.answer_suspect, "suspects": suspect_looks(plan.suspects), "beats": beats,
+           "look": (ENV.get("TOON3D_LOOK") or os.environ.get("TOON3D_LOOK") or "").strip()}   # "blocky" = block figures, daylight
     job_path = run_dir / "toon_job.json"
     job_path.write_text(json.dumps(job, ensure_ascii=False, indent=1))
     t0 = time.time()
