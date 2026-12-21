@@ -761,7 +761,9 @@ export function setup(j) {
   });
   const props = j.beats.map((b) => (b.icon ? prop(b.icon) : null));
   props.forEach((p) => { if (p) { p.visible = false; scene.add(p); } });
-  world = { R0, F, hemi, moon, key, pen, beam, rim, det, sus, props, lamps: F.lamps, kind, day };
+  let seed = 2166136261;                                          // per-episode pick for the opening shot
+  for (const ch of JSON.stringify([j.suspects, j.answer, j.beats.map((b) => b.icon)])) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619) >>> 0;
+  world = { R0, F, hemi, moon, key, pen, beam, rim, det, sus, props, lamps: F.lamps, kind, day, seed };
   let s = 0;
   for (const b of j.beats) { starts.push(s); s += b.frames; }
   console.log(`setup ${kind}: ${sus.length} suspects, ${j.beats.length} shots, ${W}x${Hh}`);
@@ -812,7 +814,23 @@ export function draw(b, f) {
   };
   const emo = beat.emotion || "neutral";
 
-  if (beat.shot === "hook") {
+  if (beat.shot === "hook" && world.day) {
+    // blocky look: open on a face (this frame is the Reels cover). One suspect, picked per episode, freaks
+    // out behind the clue; the camera starts close on them and pulls back to show what's on the table.
+    const ci = world.seed % Math.max(n_s, 1), side = (world.seed >> 4) % 2 ? 1 : -1;
+    const star = sus[ci];
+    sus.forEach((c, i) => { place(c, -1.2 + i * 0.8, -3.2, 0, i !== ci); pose(c, t, "idle", "neutral"); });
+    place(det, 0, 0, 0, false);
+    if (star) {
+      place(star, tbl.x + side * 0.15, tbl.z - 0.6, -side * 0.15, true);
+      pose(star, t, (world.seed >> 2) % 2 ? "shock" : "nervous", (world.seed >> 2) % 2 ? "shock" : "worry", side * 0.2);
+    }
+    if (pr) pr.visible = beat.icon !== "door";
+    const k = ease(p * 1.2), s = star ? star.spec.height || 1 : 1;
+    const face = V(tbl.x + side * 0.15, 1.42 * s, tbl.z - 0.6);
+    lookAt(V(face.x + side * lerp(0.45, 0.8, k), lerp(face.y + 0.12, 1.6, k), face.z + lerp(1.55, 2.3, k)),
+      V(lerp(face.x, (face.x + prPos.x) / 2, k), lerp(face.y - 0.32, 1.0, k), lerp(face.z, (face.z + prPos.z) / 2, k)), lerp(40, 46, k));
+  } else if (beat.shot === "hook") {
     // dark room, a lightning flash, the pen-light finds the clue, the camera rushes in
     hemi.intensity = 0.55; key.intensity = 0.2;
     for (const l of world.lamps) l.intensity *= 0.35;
