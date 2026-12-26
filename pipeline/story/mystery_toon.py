@@ -102,12 +102,16 @@ CASE_WHEEL = (
 )
 
 
-def case_for_slot(now=None) -> tuple[str, str]:
-    """This slot's case type and set: two slots a day, stepping through CASE_WHEEL in order."""
+def slot_step(now=None) -> int:
+    """Posting-slot counter: two slots a day (Bangkok), +1 per slot."""
     import datetime as dt
     now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=7)))
-    step = (now.date() - dt.date(2026, 1, 1)).days * 2 + (1 if now.hour >= 15 else 0)
-    return CASE_WHEEL[step % len(CASE_WHEEL)]
+    return (now.date() - dt.date(2026, 1, 1)).days * 2 + (1 if now.hour >= 15 else 0)
+
+
+def case_for_slot(now=None) -> tuple[str, str]:
+    """This slot's case type and set, stepping through CASE_WHEEL in order."""
+    return CASE_WHEEL[slot_step(now) % len(CASE_WHEEL)]
 
 
 def write_toon(topic: str, angle: str = "") -> MysteryPlan:

@@ -105,7 +105,7 @@ jobs:
           python -c "from PIL import features; assert features.check('raqm'), 'Pillow has no raqm: Thai text would render wrong'; print('raqm ok')"
 
       - name: toon3d renderer (free 3D mystery style)
-        if: inputs.style == 'toon3d' || contains(format(',{0},', vars.STORY_CHANNEL_STYLES), format(',{0}:toon3d,', matrix.id))
+        if: inputs.style == 'toon3d' || contains(format(',{0}', vars.STORY_CHANNEL_STYLES), format(',{0}:', matrix.id)) && contains(vars.STORY_CHANNEL_STYLES, 'toon3d')
         working-directory: pipeline/story/toon3d
         run: |
           npm ci --no-audit --no-fund

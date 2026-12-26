@@ -91,6 +91,11 @@ def _pick_style() -> str:
         return "sim"
     if STORY_THEME == "mystery":               # doodle stories; STORY_STYLE=mystery forces the noir puzzle
         forced = STORY_STYLE or STORY_CHANNEL_STYLES.get(STORY_CHANNEL_ID, "")   # mystery3d = 3D animated
+        if "/" in forced:                      # "toon3d/doodle": take turns, one step per posting slot
+            from .mystery_toon import slot_step
+            options = [o for o in forced.split("/") if o]
+            step = slot_step()
+            forced = options[(step + step // 12) % len(options)]   # flips every 12 slots so each case type meets each style
         return forced if forced in ("mystery", "mystery3d", "toon3d") else "doodle"
     known = ("classic", "reaction")
     if STORY_STYLE in known:
