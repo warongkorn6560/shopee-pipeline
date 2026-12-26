@@ -310,7 +310,7 @@ function blockyCharacter(spec) {
   if (spec.accessory === "earrings") for (const s of [-1, 1]) at(part(box(0.03, 0.05, 0.03), 0xf2c94c), s * 0.24, 0.14, 0.02, head);
 
   if (spec.owl) {                                                    // ฮูก, as a little block bird on the shoulder
-    const owl = at(new THREE.Group(), tw / 2 - 0.06, 0.62, -0.02, torso);
+    const owl = at(new THREE.Group(), tw / 2 + 0.06, 0.64, -0.02, torso);     // on the shoulder block, clear of the head
     at(part(rbox(0.18, 0.2, 0.16, 0.04), 0x8d8a96), 0, 0.1, 0, owl);
     at(part(box(0.12, 0.12, 0.02), 0xd8cfc0, { outline: false }), 0, 0.08, 0.08, owl);
     const oh = at(new THREE.Group(), 0, 0.25, 0, owl);
@@ -491,6 +491,22 @@ function prop(icon) {
     const flap = at(new THREE.Mesh(new THREE.CircleGeometry(0.1, 3), toon(0xe6dabb)), 0, 0.007, -0.02, g);
     flap.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); flap.scale.set(0.75, 1, 1);
     at(part(cyl(0.02, 0.02, 0.008, 14), 0xa61e22), 0, 0.01, 0.0, g);
+  } else if (icon === "plate") {                                    // a plate with a heap of food, still steaming
+    at(part(cyl(0.13, 0.1, 0.02, 28), 0xf7f4ee), 0, 0.01, 0, g);
+    at(part(sph(0.075, 16, 10), 0xf1e2b8), 0, 0.03, 0, g).scale.set(1.1, 0.6, 1);
+    const r = rng(13);
+    for (let i = 0; i < 5; i++) at(part(rbox(0.04, 0.025, 0.035, 0.008), [0xc0562e, 0x6d9b3a, 0xd9a52b][i % 3], { thick: 0.004 }), (r() - 0.5) * 0.1, 0.07, (r() - 0.5) * 0.08, g).rotation.y = r() * 3;
+    at(part(box(0.012, 0.008, 0.2), 0xb9bcc2, { thick: 0.003 }), 0.15, 0.01, 0, g);
+    g.userData.steam = [0, 1, 2].map((i) => at(new THREE.Mesh(sph(0.012, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false })), (i - 1) * 0.03, 0.14 + i * 0.05, 0, g));
+  } else if (icon === "receipt") {                                  // a long bill, curling at the end
+    const slip = at(new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.3), new THREE.MeshToonMaterial({ gradientMap: GRAD, map: canvasTex(64, 176, (x, w, h) => {
+      x.fillStyle = "#fbf8ef"; x.fillRect(0, 0, w, h);
+      x.fillStyle = "#3a3a3a"; x.fillRect(14, 10, w - 28, 8);
+      for (let i = 0; i < 9; i++) { x.fillRect(8, 30 + i * 12, 22 + (i * 7) % 14, 4); x.fillRect(w - 20, 30 + i * 12, 12, 4); }
+      x.fillStyle = "#c0392b"; x.fillRect(8, h - 26, w - 16, 9);
+    }) })), 0, 0.004, 0, g);
+    slip.rotation.x = -Math.PI / 2;
+    const curl = at(part(cyl(0.02, 0.02, 0.11, 14, 1, true), 0xfbf8ef, { thick: 0.003 }), 0, 0.02, -0.16, g); curl.rotation.z = Math.PI / 2;
   } else if (icon === "umbrella") {
     const u = at(new THREE.Group(), 0, 0, 0, g); u.rotation.z = 0.35;
     at(part(new THREE.ConeGeometry(0.05, 0.42, 10), 0x1f3b73), 0, 0.3, 0, u);
@@ -829,7 +845,7 @@ export function draw(b, f) {
     const k = ease(p * 1.2), s = star ? star.spec.height || 1 : 1;
     const face = V(tbl.x + side * 0.15, 1.42 * s, tbl.z - 0.6);
     lookAt(V(face.x + side * lerp(0.45, 0.8, k), lerp(face.y + 0.12, 1.6, k), face.z + lerp(1.55, 2.3, k)),
-      V(lerp(face.x, (face.x + prPos.x) / 2, k), lerp(face.y - 0.32, 1.0, k), lerp(face.z, (face.z + prPos.z) / 2, k)), lerp(40, 46, k));
+      V(lerp(face.x, (face.x + prPos.x) / 2, k), lerp(face.y - 0.36, 1.0, k), lerp(face.z, (face.z + prPos.z) / 2, k)), lerp(40, 46, k));
   } else if (beat.shot === "hook") {
     // dark room, a lightning flash, the pen-light finds the clue, the camera rushes in
     hemi.intensity = 0.55; key.intensity = 0.2;
@@ -862,7 +878,7 @@ export function draw(b, f) {
     const a = lerp(-0.25, 0.1, ease(p));
     lookAt(V(Math.sin(a) * 1.6, 1.55, Math.cos(a) * 1.6), V(0, 1.42, 0), 38);
   } else if (beat.shot === "suspects") {
-    const need = 0.66 * (n_s + 1) / (2 * Math.tan(THREE.MathUtils.degToRad(17)) * (W / Hh));
+    const need = (world.day ? 0.82 : 0.66) * (n_s + 1) / (2 * Math.tan(THREE.MathUtils.degToRad(17)) * (W / Hh));
     const dist = need * lerp(1.06, 1.0, ease(p));
     lookAt(V(0, 1.05, dist), V(0, 0.92, 0), 34);
     const xs = lineup(n_s, dist);

@@ -235,6 +235,15 @@ def _icon(kind: str, size: int = 150) -> Image.Image:
         d.polygon(p(40, 70, 55, 42, 100, 42, 115, 70), outline=c, width=lw)
         for x in (45, 105):
             d.ellipse(p(x - 14, 98, x + 14, 126), fill=(0, 0, 0, 255), outline=c, width=lw)
+    elif kind == "plate":
+        d.ellipse(p(15, 70, 135, 125), outline=c, width=lw); d.chord(p(40, 45, 110, 105), 180, 360, outline=c, width=lw)
+        for x in (60, 80, 95):
+            d.arc(p(x - 8, 18, x + 8, 44), 90, 270, fill=c, width=5 * S)
+    elif kind == "receipt":
+        d.polygon(p(40, 15, 110, 15, 110, 130, 98, 120, 86, 130, 74, 120, 62, 130, 50, 120, 40, 130), outline=c, width=lw)
+        for y in (40, 60, 80):
+            d.line(p(55, y, 95, y), fill=c, width=6 * S)
+        d.line(p(70, 103, 95, 103), fill=c, width=lw)
     else:                                                                                   # photo
         d.rectangle(p(20, 30, 130, 120), outline=c, width=lw); d.polygon(p(30, 110, 65, 70, 90, 95, 105, 80, 122, 110), outline=c, width=lw)
     return img.resize((size, size), Image.LANCZOS)

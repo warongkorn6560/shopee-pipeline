@@ -21,7 +21,7 @@ from .. import hub, llm, stats, voiceover
 from ..config import (
     STORY_CHANNEL_ID, STORY_CHANNEL_PRIMARY, STORY_CHANNEL_STYLES, STORY_STYLE, STORY_STYLE_MIX, STORY_THEME,
     COST_CAP_USD, OUTPUT_DIR, PUBLISH_MODE, STORY_AUTO_TOPIC, STORY_IMAGE_PRICE_USD,
-    STORY_MAX_AI_IMAGES, STORY_SERIES_NAME, STORY_VOICE_ID, THAI_VOICES, WORK_DIR,
+    STORY_MAX_AI_IMAGES, STORY_SERIES_NAME, STORY_VOICE_ID, THAI_VOICES, TOON3D_LOOK, WORK_DIR,
 )
 from ..publish import publish_story
 
@@ -147,7 +147,16 @@ def _pick_topic(override: str | None, live: bool) -> topics.Topic | None:
     best, worst = stats.performance()
     if best:
         print(f"  [topics] steering by top performer: {best[0]}")
-    topic, angle = writer.propose_topic(previous, best, worst)
+    must = ""
+    if STORY_THEME == "mystery" and TOON3D_LOOK == "blocky":
+        from .mystery_toon import case_for_slot
+        case, setting = case_for_slot()
+        print(f"  [topics] case wheel: {case} ({setting})")
+        must = (f"THIS EPISODE'S CASE TYPE (mandatory): {case}. Setting: {setting}. Copy only the tone and hook "
+                "style of the best performers, never their subject; no bill-splitting unless the case type says so.")
+    topic, angle = writer.propose_topic(previous, best, worst, must)
+    if must:
+        angle = f"{angle}\nSETTING (mandatory): {setting}".strip()
     print(f"  [topics] queue empty → auto topic: {topic}")
     return topics.add_auto(topic, angle)
 

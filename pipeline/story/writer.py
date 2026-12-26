@@ -468,19 +468,45 @@ Lean toward what the best ones have in common (kind of animal or place, the angl
 question) and away from what the weakest share, while still picking a new subject."""
 
 
+def _trigrams(s: str) -> set[str]:
+    s = "".join(ch for ch in s if ch.isalnum())
+    return {s[i:i + 3] for i in range(max(len(s) - 2, 1))}
+
+
+def too_similar(topic: str, previous: list[str], limit: float = 0.34) -> str | None:
+    """The recent topic this one nearly repeats (character-trigram overlap), if any."""
+    a = _trigrams(topic)
+    for p in previous[-30:]:
+        b = _trigrams(p)
+        if a and b and len(a & b) / len(a | b) >= limit:
+            return p
+    return None
+
+
 def propose_topic(previous: list[str], best: list[str] | None = None,
-                  worst: list[str] | None = None) -> tuple[str, str]:
+                  worst: list[str] | None = None, must: str = "") -> tuple[str, str]:
     prompt = THEME["topic"].format(series=STORY_SERIES_NAME, niche=STORY_NICHE,
                                    previous="\n".join(f"- {p}" for p in previous[-80:]) or "- (none yet)")
     if best:
         prompt += PERFORMANCE_NOTE.format(best="\n".join(f"- {b}" for b in best),
                                           worst="\n".join(f"- {w}" for w in worst or []) or "- (none)")
-    data = generate_json(
-        THEME["topic_system"],
-        prompt,
-        schema=TOPIC_SCHEMA, max_tokens=2000, effort="low", gateway_model="openai/gpt-4.1-mini",
-    )
-    return data["topic"].strip(), data.get("angle", "").strip()
+    if must:
+        prompt += "\n\n" + must
+    note = ""
+    for _ in range(3):
+        data = generate_json(
+            THEME["topic_system"],
+            prompt + note,
+            schema=TOPIC_SCHEMA, max_tokens=2000, effort="low", gateway_model="openai/gpt-4.1-mini",
+        )
+        topic = data["topic"].strip()
+        twin = too_similar(topic, previous)
+        if not twin:
+            break
+        print(f"  [topics] too close to an earlier one ({twin}) — asking again")
+        note = (f"\n\n\"{topic}\" is too close to the earlier \"{twin}\". Pick a clearly different situation, "
+                "object and twist.")
+    return topic, data.get("angle", "").strip()
 
 
 # ---------------------------------------------------------------------------

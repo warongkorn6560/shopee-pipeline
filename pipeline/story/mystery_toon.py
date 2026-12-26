@@ -28,7 +28,8 @@ SET_FOR = {"office": "office", "school": "office", "apartment": "apartment", "ma
 TOON_NOTES = FORMAT_NOTES + """
 - setting must be "office", "apartment" or "cafe" (the series has these three sets).
 - Clue objects should be one of: key, clock, footprint, cup, phone, letter, umbrella, ring, photo, door,
-  light, car — pick clue_icon to match exactly what the narration shows."""
+  light, car, plate (a dish/bowl of food), receipt (a bill or order slip) — pick clue_icon to match exactly
+  what the narration shows."""
 
 SKINS = (0xF0C8A0, 0xE9B98F, 0xD9A47A, 0xC68B62, 0xB07650)
 HAIRS = (0x15110F, 0x2B1D16, 0x4A3226, 0x6B6B70, 0x1F1A2E)
@@ -81,6 +82,32 @@ COMEDY TONE (this channel is the blocky, game-world version of the series — vi
 - The twist and the culprit's reason are a punchline: an absurd, harmless motive. The detective's last line is a
   deadpan joke; the owl can react. Keep the clues fair so the viewer can still guess.
 - Casual everyday Thai, playful, light teasing only — no rude words, no jokes about looks, weight or groups."""
+
+
+# Comedy channel: the case type rotates through this wheel, one step per posting slot, so the same kind of
+# case (and set) never comes twice in a row and every type comes round before any repeats.
+CASE_WHEEL = (
+    ("ตู้เย็นออฟฟิศ: ขนม ข้าวกล่อง นมเปรี้ยว ของใครหายไป", "office"),
+    ("รูมเมท: แอบใช้ของ แอบกิน เปิดแอร์ทิ้ง ค่าไฟพุ่ง", "apartment"),
+    ("คาเฟ่: ชื่อบนแก้วผิด แก้วสลับ ใครแซงคิว", "cafe"),
+    ("ของขวัญกลุ่มหรือลงขันในออฟฟิศ ที่มีคนแอบเนียน", "office"),
+    ("พัสดุออนไลน์ส่งผิดห้อง หรือมีคนแกะกล่องก่อน", "apartment"),
+    ("งานวันเกิด: เค้กโดนแอบกินก่อนเป่าเทียน", "apartment"),
+    ("ประชุมออนไลน์: ใครเปิดไมค์ค้าง ใครส่งสติ๊กเกอร์ผิดกลุ่ม", "office"),
+    ("สัตว์เลี้ยงในบ้าน: แจกันแตก ขนมหาย — คนหรือแมวทำ", "apartment"),
+    ("จับฉลากปีใหม่: ของขวัญถูกสลับ", "office"),
+    ("ของหายหน้าห้อง: ร่ม รองเท้า หมวกกันน็อก", "apartment"),
+    ("ที่ชาร์จ สายชาร์จ ปากกาดี ๆ หายจากโต๊ะทำงาน", "office"),
+    ("ร้านอาหารกับเพื่อน: บิลหรือออร์เดอร์แปลก ๆ (นาน ๆ ครั้ง)", "cafe"),
+)
+
+
+def case_for_slot(now=None) -> tuple[str, str]:
+    """This slot's case type and set: two slots a day, stepping through CASE_WHEEL in order."""
+    import datetime as dt
+    now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=7)))
+    step = (now.date() - dt.date(2026, 1, 1)).days * 2 + (1 if now.hour >= 15 else 0)
+    return CASE_WHEEL[step % len(CASE_WHEEL)]
 
 
 def write_toon(topic: str, angle: str = "") -> MysteryPlan:

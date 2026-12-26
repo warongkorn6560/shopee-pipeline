@@ -18,7 +18,8 @@ from .writer import CHARS_PER_SECOND, StoryPlan, StoryScene, _obj
 _S, _I = {"type": "string"}, {"type": "integer"}
 
 SETTINGS = ("street", "apartment", "mansion", "office", "train", "cafe", "school", "forest")
-ICONS = ("key", "clock", "footprint", "cup", "phone", "letter", "umbrella", "ring", "photo", "door", "light", "car")
+ICONS = ("key", "clock", "footprint", "cup", "phone", "letter", "umbrella", "ring", "photo", "door", "light", "car",
+         "plate", "receipt")
 EMOTIONS = ("neutral", "shock", "think", "worry", "happy", "mindblown")
 SHOTS = ("scene", "suspects", "clue", "pause", "reveal", "ending")
 FICTION = "เรื่องแต่ง ไม่เกี่ยวข้องกับบุคคลหรือเหตุการณ์จริง"
