@@ -103,10 +103,17 @@ CASE_WHEEL = (
 
 
 def slot_step(now=None) -> int:
-    """Posting-slot counter: two slots a day (Bangkok), +1 per slot."""
+    """Posting-slot counter, +1 per slot. Counts the slot the run belongs to (the latest posting hour that
+    has passed), not the clock: GitHub's cron often starts a noon slot at 3 pm or an evening one after midnight."""
     import datetime as dt
-    now = now or dt.datetime.now(dt.timezone(dt.timedelta(hours=7)))
-    return (now.date() - dt.date(2026, 1, 1)).days * 2 + (1 if now.hour >= 15 else 0)
+    import os
+    bkk = dt.timezone(dt.timedelta(hours=7))
+    now = now or dt.datetime.now(bkk)
+    hours = sorted({int(h) for h in os.environ.get("STORY_SLOT_HOURS", "").split(",") if h.strip().isdigit()}) or [12, 19]
+    slots = [(now.replace(hour=h, minute=0, second=0, microsecond=0) - dt.timedelta(days=d), i)
+             for i, h in enumerate(hours) for d in (0, 1)]
+    slot, i = max((s for s in slots if s[0] <= now), default=(now, 0))
+    return (slot.date() - dt.date(2026, 1, 1)).days * len(hours) + i
 
 
 def case_for_slot(now=None) -> tuple[str, str]:
